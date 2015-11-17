@@ -10,6 +10,8 @@ This rate limiter is purely a software based solution. The change requires the a
 
 To insure that requests are processed quickly the rate limiter will be implemented as middleware. This minimizes resource consumption. Since the filter is implemented in middleware all valid requests pass through the new code; hence the code must run as fast as possible. To guarantee speed the code should be able to determine whether to allow a token request with local resources, where local means available on the host. The proposed solution has a memory profile of O(n) (where n is the number of keys--users, IP addresses. etc.) and a time profile of O(1).
 
+## Rate Limiting Algorithm
+
 The rate limiters are registered into a dictionary mapping method/path to the following:
 
 1. A function that retrieves a key parameter from the request. An example of such a parameter would be the user specified during token creation.
@@ -25,6 +27,8 @@ To determine whether or not to flag excessive user requests a circular queue con
 1. Compute the score for the particular user based upon the algorithm describe above.
 1. If the score is greater than the test value based upon the number of active workers then return a 429 HTTP code (Too Many Requests).
 
+## Rate Limiting with a Single Process
+
 The key to this algorithm is converting the request frequency and number of active workers to a test value. The formula for request frequency with a single worker process is:
 
     q = w * f * (1 + (m-1)/m + (m-2)/m + ... + 1/m)
@@ -35,4 +39,14 @@ where,
     w is the size of a single time window in the queue in seconds;
     f is the frequency of requests in requests per second; and
     m is the number of windows in the queue.
+
+## Rate Limiting for Multiple Processes
+
+If the work is distributed over n processes, then the test value becomes:
+
+    Q(n) = q / n
+
+Hence, as the number of workers grows, the limit for the weighted score decreases. The key to an algorithm that filters high levels of requests while not raising false positives is a good estimate for n.
+
+## Activity Database
 
