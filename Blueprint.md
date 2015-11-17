@@ -8,7 +8,7 @@ This rate limiter is purely a software based solution. The change requires the a
 
 # Proposed Solution
 
-To insure that requests are processed quickly the rate limiter will be implemented as middleware. This minimizes resource consumption. Since the filter is implemented in middleware all valid requests pass through the new code; hence the code must run as fast as possible. To guarantee speed the code should be able to determine whether to allow a token request with local resources, where local means available on the host. The proposed solution has a memory profile of O(n) (where n is the number of keys--users or IP addresses) and a time profile of O(1).
+To insure that requests are processed quickly the rate limiter will be implemented as middleware. This minimizes resource consumption. Since the filter is implemented in middleware all valid requests pass through the new code; hence the code must run as fast as possible. To guarantee speed the code should be able to determine whether to allow a token request with local resources, where local means available on the host. The proposed solution has a memory profile of O(n) (where n is the number of keys--users, IP addresses. etc.) and a time profile of O(1).
 
 The rate limiters are registered into a dictionary mapping method/path to the following:
 
@@ -18,10 +18,21 @@ The rate limiters are registered into a dictionary mapping method/path to the fo
 
 To make this discussion easier to follow, I will simply refer to rate limiting on a per user basis. This key can easily be replaced with IP address or any other parameter that can be gleaned from the request.
 
-To determine whether or not to flag excessive user requests a circular queue containing the number of tokens requested in a finite number of time windows is maintained. The number of requests in each window is weighted with a linearly decaying value (weights are 1, (m-1)/m, ..., 1/m) and combined to get a score. The score is compared against a value determined by the requests/second rate limit and number of workers actively serving requests. This method allows for a few requests in a short time span to be allowed, while blocking a sustained "attack."
+To determine whether or not to flag excessive user requests a circular queue containing the number of tokens requested in a finite number of time windows is maintained. The number of requests in each window is weighted with a linearly decaying value (weights are 1, (m-1)/m, ..., 1/m) and combined to get a score. The score is compared against a value determined by the requests/second rate limit and number of worker processes actively serving requests. This method allows for a few requests in a short time span to be allowed, while blocking a sustained "attack."
 
 1. Find the rate limiter based upon the method/path.
 1. Find the key using the function that parses the request.
 1. Compute the score for the particular user based upon the algorithm describe above.
 1. If the score is greater than the test value based upon the number of active workers then return a 429 HTTP code (Too Many Requests).
+
+The key to this algorithm is converting the request frequency and number of active workers to a test value. The formula for request frequency with a single worker process is:
+
+    q = w * f * (1 + (m-1)/m + (m-2)/m + ... + 1/m)
+
+where,
+
+    q is the test value for a single process;
+    w is the size of a single time window in the queue in seconds;
+    f is the frequency of requests in requests per second; and
+    m is the number of windows in the queue.
 
