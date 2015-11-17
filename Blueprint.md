@@ -20,7 +20,7 @@ The rate limiters are registered into a dictionary mapping method/path to the fo
 
 To make this discussion easier to follow, I will simply refer to rate limiting on a per user basis. This key can easily be replaced with IP address or any other parameter that can be gleaned from the request.
 
-To determine whether or not to flag excessive user requests a circular queue containing the number of tokens requested in a finite number of time windows is maintained. The number of requests in each window is weighted with a linearly decaying value (weights are 1, (m-1)/m, ..., 1/m) and combined to get a score. The score is compared against a value determined by the requests/second rate limit and number of worker processes actively serving requests. This method allows for a few requests in a short time span to be allowed, while blocking a sustained "attack."
+To determine whether or not to flag excessive user requests a circular queue containing the number of requests in a finite number of time windows is maintained. The number of requests in each window is weighted with a linearly decaying value (weights are 1, (m-1)/m, ..., 1/m) and combined to get a score. The score is compared against a value determined by the requests/second rate limit and number of worker processes actively serving requests. This method allows for a few requests in a short time span to be allowed, while blocking a sustained "attack."
 
 1. Find the rate limiter based upon the method/path.
 1. Find the key using the function that parses the request.
